@@ -53,6 +53,16 @@ Some dependencies are required, with `sudo apt install`.
 
 * [dependencies.txt](./dependencies.txt)
 
+### Libraries
+
+As part of the installation, libkrun.so.1 is installed - remember to run `ldconfig`:
+
+`/usr/local/lib/libkrun.so.1`
+
+You will also need to install libkrunfw.so.5, that includes the Linux kernel and FW:
+
+`/usr/local/lib/libkrunfw.so.5`
+
 ### Configuration
 
 You are required to add a `/etc/containers/registries.conf`.
