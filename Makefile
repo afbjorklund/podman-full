@@ -55,6 +55,7 @@ build: podman images
 
 archive: $(ARCHIVE).tar.gz
 
+.INTERMEDIATE: $(ARCHIVE).tar
 $(ARCHIVE).tar:
 	$(DOCKER) image inspect podman-full >/dev/null
 	ctr=`$(DOCKER) create podman-full :`; \
