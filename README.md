@@ -27,6 +27,14 @@ Installed files for `nerdctl-full`, excluding documentation:
 
 ----
 
+## Branches
+
+Branch | Podman | Target                  | Source
+------ | ------ | ----------------------- | ---------------
+four   | v4.9   | Debian 11, Ubuntu 22.04 | Fedora 28 (el8)
+krun   | v5.8   | Debian 12, Ubuntu 24.04 | Fedora 34 (el9)
+next   | v6.1   | Debian 13, Ubuntu 26.04 | Fedora 40 (el10)
+
 ## Building
 
 The default `make` target will build an image, and export it.
@@ -120,13 +128,13 @@ Assuming that lima is installed, and archive is built:
 
 ```shell
 mkdir -p /tmp/lima
-cp policy.json registries.conf podman-full-4.9.3-linux-amd64.tar.gz /tmp/lima
+cp policy.json registries.conf podman-full-5.8.5-linux-amd64.tar.gz /tmp/lima
 limactl start ./lima.yaml
 export LIMA_INSTANCE=lima
 
 lima sudo mkdir /etc/containers
 lima sudo cp /tmp/lima/policy.json /tmp/lima/registries.conf /etc/containers
-lima sudo tar Cxzf /usr/local /tmp/lima/podman-full-4.9.3-linux-amd64.tar.gz
+lima sudo tar Cxzf /usr/local /tmp/lima/podman-full-5.8.5-linux-amd64.tar.gz
 lima systemctl --user enable --now podman.socket
 ```
 
