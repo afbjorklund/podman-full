@@ -6,6 +6,9 @@ while read -r arg package version repository; do
   if [ "$package" = "debian" ]; then
 	  continue
   fi
+  if [ "$package" = "libjson-c" -o "$package" = "libkrun" ]; then
+	  continue
+  fi
   _="$arg"
   printf "%s\t%s\n" "$package" "$version"
 done

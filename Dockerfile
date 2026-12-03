@@ -25,6 +25,10 @@ ARG PASST_VERSION=2025_09_19.623dbf6
 ARG CATATONIT_VERSION=v0.2.1
 ARG AARDVARK_DNS_VERSION=v1.16.0
 
+# Libraries
+ARG LIBJSON_C_VERSION=0.19
+ARG LIBKRUN_VERSION=v1.19.8
+
 # Test deps
 ARG GO_VERSION=1.24.9
 ARG RUST_VERSION=1.90.0
@@ -71,6 +75,30 @@ RUN git checkout ${CONMON_VERSION} && \
 RUN make && \
   cp -a bin/conmon /out/$TARGETARCH
 
+FROM build-base-debian AS build-json-c
+ARG LIBJSON_C_VERSION
+ARG TARGETARCH
+RUN apt-get update && \
+  apt-get install -y cmake
+RUN git clone https://github.com/json-c/json-c.git /go/src/github.com/json-c/json-c
+WORKDIR /go/src/github.com/json-c/json-c
+RUN git checkout $(git tag | grep json-c-${LIBJSON_C_VERSION}) && \
+  mkdir -p /out /out/$TARGETARCH
+RUN cmake -DBUILD_SHARED_LIBS=OFF . && make && \
+  make install DESTDIR=/out/$TARGETARCH
+
+FROM build-rust-debian AS build-libkrun
+ARG LIBKRUN_VERSION
+ARG TARGETARCH
+RUN apt-get update && \
+  apt-get install -y clang libclang-dev
+RUN git clone https://github.com/libkrun/libkrun.git /go/src/github.com/libkrun/libkrun
+WORKDIR /go/src/github.com/libkrun/libkrun
+RUN git checkout ${LIBKRUN_VERSION} && \
+  mkdir -p /out /out/$TARGETARCH
+RUN CARGO_BUILD_JOBS=`rust-jobs` make && \
+  make install DESTDIR=/out/$TARGETARCH
+
 FROM build-base-debian AS build-crun
 ARG CRUN_VERSION
 ARG TARGETARCH
@@ -84,12 +112,18 @@ RUN : downgrade libsystemd ABI so it works in ubuntu too; \
   xx-apt-get update; \
   version=$(apt list --all-versions libsystemd-dev | grep oldoldstable | awk '{ printf $2"\n" }' | sort -rV | head -1); \
   xx-apt-get install -y --allow-downgrades libsystemd-dev'='$version libsystemd0'='$version
+RUN mkdir -p /usr/local
+COPY --from=build-json-c /out/$TARGETARCH/usr/local /usr/local
+COPY --from=build-libkrun /out/$TARGETARCH/usr/local /usr/local
 RUN git clone https://github.com/containers/crun.git /go/src/github.com/containers/crun
 WORKDIR /go/src/github.com/containers/crun
 RUN git checkout ${CRUN_VERSION} && \
   mkdir -p /out /out/$TARGETARCH
-RUN ./autogen.sh && ./configure && make && \
-  cp -v -a crun /out/$TARGETARCH
+RUN ./autogen.sh
+RUN ./configure --without-libkrun && make && \
+  cp -v -a crun /out/$TARGETARCH/crun
+RUN ./configure --with-libkrun && make && \
+  cp -v -a crun /out/$TARGETARCH/krun
 
 FROM build-rust-debian AS build-netavark
 ARG NETAVARK_VERSION
@@ -161,6 +195,9 @@ RUN ln /out/bin/conmon /out/libexec/podman/conmon
 RUN echo "- conmon: ${CONMON_VERSION}" >> /out/share/doc/podman-full/README.md
 ARG CRUN_VERSION
 COPY --from=build-crun /out/${TARGETARCH:-amd64}/* /out/bin/
+COPY --from=build-libkrun /out/${TARGETARCH:-amd64}/usr/local/lib64/* /out/lib/
+RUN rm /out/lib/libkrun.pc /out/lib/libkrun.so && \
+  cd /out/lib && ln -sf libkrun.so.1.* libkrun.so.1
 RUN echo "- crun: ${CRUN_VERSION}" >> /out/share/doc/podman-full/README.md
 ARG NETAVARK_VERSION
 COPY --from=build-netavark /out/${TARGETARCH:-amd64}/libexec/podman/* /out/libexec/podman/
