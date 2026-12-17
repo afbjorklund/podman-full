@@ -1,9 +1,9 @@
 
 DOCKER = podman
 
-BRANCH = v6.1
+BRANCH = v6.2
 
-VERSION = 6.1.4
+VERSION = 6.2.0
 
 TARGETARCH ?= $(shell ./host-arch.sh)
 
